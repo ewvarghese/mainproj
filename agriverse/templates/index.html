@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriVerse - AI Farm Advisory System</title>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-dark: #1b5e20;
+            --secondary: #ff9800;
+            --bg: #f5f5f5;
+            --card-bg: #ffffff;
+            --text: #333333;
+            --text-light: #666666;
+            --border: #e0e0e0;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --error: #f44336;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 30px 0;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        header p { opacity: 0.9; font-size: 1.1rem; }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content { grid-template-columns: 1fr; }
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        
+        .card h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border);
+        }
+        
+        .form-group { margin-bottom: 15px; }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: var(--text-light);
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+        
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+        
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover { background: var(--primary-dark); }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-secondary { background: var(--secondary); }
+        .btn-secondary:hover { background: #f57c00; }
+        
+        .result-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .result-box h3 { color: var(--primary); margin-bottom: 15px; }
+        .result-section { margin-bottom: 20px; }
+        .result-section h4 { color: var(--text); margin-bottom: 10px; }
+        
+        .tag {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin: 3px;
+        }
+        
+        .tag.avoid { background: var(--error); }
+        .tag.warning { background: var(--warning); }
+        
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 85%;
+        }
+        
+        .message.user {
+            background: var(--primary);
+            color: white;
+            margin-left: auto;
+        }
+        
+        .message.bot {
+            background: white;
+            border: 1px solid var(--border);
+        }
+        
+        .message .sources {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+        
+        .chat-input { display: flex; gap: 10px; }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+        
+        .status-dot.warning { background: var(--warning); }
+        .status-dot.error { background: var(--error); }
+        
+        footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 40px;
+            color: var(--text-light);
+        }
+        
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .schedule-table th, .schedule-table td {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+        
+        .schedule-table th { background: var(--primary); color: white; }
+        .schedule-table tr:nth-child(even) { background: #f5f5f5; }
+        
+        .loading { opacity: 0.6; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🌾 AgriVerse</h1>
+            <p>AI-Based Intercropping & Farm Advisory System</p>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="status-indicator" id="systemStatus">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Checking system status...</span>
+        </div>
+        
+        <div class="main-content">
+            <!-- Recommendation Form -->
+            <div class="card">
+                <h2>🌱 Crop Recommendations</h2>
+                
+                <form id="recommendForm">
+                    <div class="form-group">
+                        <label for="crop">Select Crop</label>
+                        <select id="crop" name="crop" required>
+                            <option value="">Loading crops...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="n">Soil N (kg/ha)</label>
+                            <input type="number" id="n" name="n" value="30" min="0" max="500">
+                        </div>
+                        <div class="form-group">
+                            <label for="p">Soil P (kg/ha)</label>
+                            <input type="number" id="p" name="p" value="15" min="0" max="200">
+                        </div>
+                        <div class="form-group">
+                            <label for="k">Soil K (kg/ha)</label>
+                            <input type="number" id="k" name="k" value="20" min="0" max="300">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ph">Soil pH</label>
+                            <input type="number" id="ph" name="ph" value="6.5" min="4" max="9" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="temperature">Temp (°C)</label>
+                            <input type="number" id="temperature" name="temperature" value="28" min="5" max="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="rainfall">Rainfall (mm)</label>
+                            <input type="number" id="rainfall" name="rainfall" value="1000" min="100" max="5000">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="humidity">Humidity (%)</label>
+                            <input type="number" id="humidity" name="humidity" value="70" min="10" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label for="area">Area (ha)</label>
+                            <input type="number" id="area" name="area" value="1" min="0.1" max="100" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" id="useML" name="useML">
+                                Use ML Model
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn" id="recommendBtn">
+                        🔍 Get Recommendations
+                    </button>
+                </form>
+                
+                <div class="result-box" id="recommendResult" style="display: none;">
+                    <h3>📋 Recommendations</h3>
+                    <div id="recommendContent"></div>
+                </div>
+            </div>
+            
+            <!-- Chat Interface -->
+            <div class="card">
+                <h2>🤖 AI Farm Advisor (TinyLlama)</h2>
+                
+                <div class="chat-container">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message bot">
+                            <strong>AgriVerse Assistant</strong><br>
+                            Hello! I'm your AI agricultural advisor powered by TinyLlama. 
+                            Ask me anything about crops, fertilizers, pest management, or farming practices.
+                        </div>
+                    </div>
+                    
+                    <div class="chat-input">
+                        <input type="text" id="chatInput" placeholder="Ask about farming, crops, fertilizers..." 
+                               onkeypress="if(event.key==='Enter') sendChat()">
+                        <button class="btn btn-secondary" onclick="sendChat()" id="chatBtn">
+                            Send
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>AgriVerse v1.0 - AI-Based Intercropping & Farm Advisory System</p>
+        <p>Based on ICAR guidelines and Indian agricultural practices</p>
+    </footer>
+    
+    <script>
+        // Check system status
+        async function checkStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                const statusDot = document.getElementById('statusDot');
+                const statusText = document.getElementById('statusText');
+                
+                if (data.engines.intercrop && data.engines.fertilizer) {
+                    statusDot.className = 'status-dot';
+                    statusText.textContent = 'System online - All engines ready';
+                } else {
+                    statusDot.className = 'status-dot warning';
+                    statusText.textContent = 'System partially ready';
+                }
+            } catch (e) {
+                document.getElementById('statusDot').className = 'status-dot error';
+                document.getElementById('statusText').textContent = 'Cannot connect to server';
+            }
+        }
+        
+        // Load crops
+        async function loadCrops() {
+            try {
+                const response = await fetch('/api/crops');
+                const data = await response.json();
+                
+                const select = document.getElementById('crop');
+                select.innerHTML = '<option value="">Select a crop...</option>';
+                
+                data.crops.forEach(crop => {
+                    const option = document.createElement('option');
+                    option.value = crop;
+                    option.textContent = crop.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    select.appendChild(option);
+                });
+            } catch (e) {
+                console.error('Error loading crops:', e);
+            }
+        }
+        
+        // Handle recommendation form
+        document.getElementById('recommendForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('recommendBtn');
+            const resultBox = document.getElementById('recommendResult');
+            const resultContent = document.getElementById('recommendContent');
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Processing...';
+            
+            const formData = {
+                crop: document.getElementById('crop').value,
+                n: parseFloat(document.getElementById('n').value),
+                p: parseFloat(document.getElementById('p').value),
+                k: parseFloat(document.getElementById('k').value),
+                ph: parseFloat(document.getElementById('ph').value),
+                temperature: parseFloat(document.getElementById('temperature').value),
+                rainfall: parseFloat(document.getElementById('rainfall').value),
+                humidity: parseFloat(document.getElementById('humidity').value),
+                area: parseFloat(document.getElementById('area').value),
+                use_ml: document.getElementById('useML').checked
+            };
+            
+            try {
+                const response = await fetch('/api/recommend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    resultContent.innerHTML = `<p style="color: red;">Error: ${data.error}</p>`;
+                } else {
+                    resultContent.innerHTML = formatRecommendations(data);
+                }
+                
+                resultBox.style.display = 'block';
+                
+            } catch (e) {
+                resultContent.innerHTML = `<p style="color: red;">Error: ${e.message}</p>`;
+                resultBox.style.display = 'block';
+            }
+            
+            btn.disabled = false;
+            btn.textContent = '🔍 Get Recommendations';
+        });
+        
+        // Format recommendations
+        function formatRecommendations(data) {
+            let html = '';
+            
+            // Intercrop recommendations
+            if (data.intercrop_recommendation) {
+                const ic = data.intercrop_recommendation;
+                html += '<div class="result-section">';
+                html += '<h4>🌿 Recommended Intercrops</h4>';
+                
+                if (ic.recommended_intercrops && ic.recommended_intercrops.length > 0) {
+                    ic.recommended_intercrops.forEach(crop => {
+                        html += `<span class="tag">${crop.replace(/_/g, ' ')}</span>`;
+                    });
+                }
+                
+                if (ic.avoid_crops && ic.avoid_crops.length > 0) {
+                    html += '<h4 style="margin-top: 15px;">⚠️ Avoid These Crops</h4>';
+                    ic.avoid_crops.forEach(crop => {
+                        html += `<span class="tag avoid">${crop.replace(/_/g, ' ')}</span>`;
+                    });
+                }
+                
+                if (ic.reasoning && ic.reasoning.length > 0) {
+                    html += '<p style="margin-top: 15px; color: #666;"><strong>Reasoning:</strong> ' + ic.reasoning.join('. ') + '</p>';
+                }
+                
+                if (ic.warnings && ic.warnings.length > 0) {
+                    html += '<p style="margin-top: 10px; color: #ff9800;"><strong>⚠️ Warnings:</strong> ' + ic.warnings.join('. ') + '</p>';
+                }
+                
+                html += '</div>';
+            }
+            
+            // ML predictions
+            if (data.ml_prediction && data.ml_prediction.predictions) {
+                html += '<div class="result-section">';
+                html += '<h4>🤖 ML Predictions</h4>';
+                data.ml_prediction.predictions.forEach(pred => {
+                    const confidence = (pred.confidence * 100).toFixed(1);
+                    html += `<span class="tag" style="background: #9c27b0;">${pred.intercrop} (${confidence}%)</span>`;
+                });
+                html += '</div>';
+            }
+            
+            // Fertilizer recommendations
+            if (data.fertilizer_recommendation) {
+                const fr = data.fertilizer_recommendation;
+                html += '<div class="result-section">';
+                html += '<h4>🧪 Fertilizer Schedule</h4>';
+                
+                if (fr.fertilizer_schedule) {
+                    html += '<table class="schedule-table">';
+                    html += '<tr><th>Timing</th><th>Fertilizer</th><th>Quantity (kg)</th></tr>';
+                    
+                    fr.fertilizer_schedule.forEach(stage => {
+                        stage.fertilizers.forEach((fert, idx) => {
+                            html += `<tr>`;
+                            if (idx === 0) {
+                                html += `<td rowspan="${stage.fertilizers.length}">${stage.timing}</td>`;
+                            }
+                            html += `<td>${fert.name}</td><td>${fert.quantity_kg}</td></tr>`;
+                        });
+                    });
+                    
+                    html += '</table>';
+                }
+                
+                // Biofertilizers
+                if (fr.biofertilizer_recommendations && fr.biofertilizer_recommendations.length > 0) {
+                    html += '<h4 style="margin-top: 15px;">🦠 Biofertilizers</h4>';
+                    html += '<ul>';
+                    fr.biofertilizer_recommendations.forEach(bio => {
+                        html += `<li><strong>${bio.name}:</strong> ${bio.application}</li>`;
+                    });
+                    html += '</ul>';
+                }
+                
+                html += '</div>';
+            }
+            
+            return html;
+        }
+        
+        // Chat function
+        async function sendChat() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            const chatMessages = document.getElementById('chatMessages');
+            const chatBtn = document.getElementById('chatBtn');
+            
+            // Add user message
+            chatMessages.innerHTML += `<div class="message user">${escapeHtml(message)}</div>`;
+            input.value = '';
+            chatBtn.disabled = true;
+            
+            // Add loading message
+            const loadingId = 'loading-' + Date.now();
+            chatMessages.innerHTML += `<div class="message bot" id="${loadingId}">
+                <strong>AgriVerse Assistant</strong><br>
+                <em>Thinking...</em>
+            </div>`;
+            
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                
+                const data = await response.json();
+                
+                // Remove loading message
+                document.getElementById(loadingId).remove();
+                
+                // Add response
+                let responseHtml = `<div class="message bot">
+                    <strong>AgriVerse Assistant</strong> <small>(${data.mode})</small><br>
+                    ${formatChatResponse(data.answer)}`;
+                
+                if (data.sources && data.sources.length > 0) {
+                    responseHtml += `<div class="sources"><strong>Sources:</strong><br>`;
+                    data.sources.slice(0, 2).forEach(src => {
+                        responseHtml += `📄 ${src.source} (Page ${src.page})<br>`;
+                    });
+                    responseHtml += `</div>`;
+                }
+                
+                responseHtml += `</div>`;
+                chatMessages.innerHTML += responseHtml;
+                
+            } catch (e) {
+                document.getElementById(loadingId).remove();
+                chatMessages.innerHTML += `<div class="message bot">
+                    <strong>AgriVerse Assistant</strong><br>
+                    Sorry, I encountered an error: ${escapeHtml(e.message)}
+                </div>`;
+            }
+            
+            chatBtn.disabled = false;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatChatResponse(text) {
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+        }
+        
+        // Initialize
+        checkStatus();
+        loadCrops();
+        setInterval(checkStatus, 30000);
+    </script>
+</body>
+</html>
